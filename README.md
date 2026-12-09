@@ -6,7 +6,9 @@
 
 **HoloCubic Cyber Aquarium** is an open-source virtual aquarium for the ESP32-PICO-D4, with a 240 × 240 ST7789 display, MPU6050 motion controls and a USB browser mirror.
 
-<img src="docs/images/reef.png" width="240" alt="HoloCubic 赛博鱼缸的 LVGL 模拟画面，小鱼在错落的礁石、软珊瑚和水草之间游动。"> <img src="docs/images/fish-picker.png" width="240" alt="选鱼界面显示粉紫色的紫草莓像素鱼、鱼种名称和当前鱼群数量。">
+<img src="docs/images/reef.png" width="240" alt="当前固件的 LVGL 模拟画面，鱼在礁石、软珊瑚和水草之间巡游。"> <img src="docs/images/fish-picker.png" width="240" alt="选鱼界面显示人字蝶鱼的像素外观、名字和缸内数量。">
+
+[更多运行截图和回归结果](docs/runtime.md) · [运行演示视频（MP4）](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
 
 ## 鱼缸里有什么
 

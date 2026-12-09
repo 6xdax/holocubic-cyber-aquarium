@@ -4,7 +4,9 @@
 
 HoloCubic Cyber Aquarium is an open-source pixel-art virtual fish tank for HoloCubic and ESP32. The standalone firmware boots directly into the aquarium. Shake the device to feed the fish, tilt it to preview and add species, or watch its screen in a desktop browser through USB.
 
-<img src="docs/images/reef.png" width="240" alt="LVGL rendering of the ESP32 cyber aquarium with layered rocks, coral and pixel fish."> <img src="docs/images/fish-picker.png" width="240" alt="Fish picker showing a pink strawberry dottyback sprite, its name and aquarium population.">
+<img src="docs/images/reef.png" width="240" alt="Current firmware running off-screen in LVGL with layered rocks, soft coral and swimming pixel fish."> <img src="docs/images/fish-picker.png" width="240" alt="Fish picker showing a threadfin butterflyfish sprite, its name and the aquarium population.">
+
+[More runtime screenshots and tests](docs/runtime.md) · [Runtime demo (MP4)](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
 
 ## Features
 

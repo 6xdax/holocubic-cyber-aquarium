@@ -185,7 +185,8 @@ private:
     float recruitment_seconds;
     float randomBetween(float minimum, float maximum);
     void clear(uint32_t seed);
-    Fish *spawn(Species species, float x, float y);
+    Fish *spawn(Species species, float x, float y, bool replace_dying = false);
+    bool updateStep(float seconds);
     bool breed(float nursery_cover);
     bool recruit(float seconds, float algae_cover, float coral_cover);
 };

@@ -173,7 +173,7 @@ void Tank::clear(uint32_t seed)
     std::copy_n(starter_habitat, habitat_count, habitat);
 }
 
-Fish *Tank::spawn(Species species, float x, float y)
+Fish *Tank::spawn(Species species, float x, float y, bool replace_dying)
 {
     Fish *slot = nullptr;
     for (Fish &swimmer : fish)
@@ -183,7 +183,7 @@ Fish *Tank::spawn(Species species, float x, float y)
             slot = &swimmer;
             break;
         }
-        if (slot == nullptr && swimmer.life == FishLife::Dying)
+        if (replace_dying && slot == nullptr && swimmer.life == FishLife::Dying)
         {
             slot = &swimmer;
         }
@@ -254,7 +254,7 @@ void Tank::resetWithRandomFish(uint32_t seed)
 bool Tank::addFish(Species species)
 {
     return species < Species::Count &&
-           spawn(species, randomBetween(54.0f, width - 54.0f), randomBetween(39.0f, 124.0f)) != nullptr;
+           spawn(species, randomBetween(54.0f, width - 54.0f), randomBetween(39.0f, 124.0f), true) != nullptr;
 }
 
 unsigned Tank::population() const
@@ -340,7 +340,24 @@ bool Tank::recruit(float seconds, float algae_cover, float coral_cover)
 
 bool Tank::update(float seconds)
 {
-    const float movement_time = std::min(seconds, 0.1f);
+    if (seconds <= 0.0f || !std::isfinite(seconds))
+    {
+        return false;
+    }
+    // A delayed frame should advance movement and hunger on the same clock.
+    const float elapsed = std::min(seconds, 60.0f);
+    const unsigned steps = static_cast<unsigned>(std::ceil(elapsed / 0.1f));
+    const float step = elapsed / steps;
+    bool changed = false;
+    for (unsigned index = 0; index < steps; ++index)
+    {
+        changed |= updateStep(step);
+    }
+    return changed;
+}
+
+bool Tank::updateStep(float seconds)
+{
     bool population_changed = false;
     bool claimed[food_capacity] = {};
     for (Food &pellet : food)
@@ -349,7 +366,7 @@ bool Tank::update(float seconds)
         {
             if (pellet.y < food_shelf)
             {
-                pellet.y = std::min(food_shelf, pellet.y + food_sink_speed * movement_time);
+                pellet.y = std::min(food_shelf, pellet.y + food_sink_speed * seconds);
             }
             else
             {
@@ -375,7 +392,7 @@ bool Tank::update(float seconds)
         if (swimmer.life == FishLife::Dying)
         {
             swimmer.dying_seconds -= seconds;
-            swimmer.y += 11.0f * movement_time;
+            swimmer.y += 11.0f * seconds;
             boundsFor(swimmer).keepInside(swimmer.x, swimmer.y);
             if (swimmer.dying_seconds <= 0.0f)
             {
@@ -503,11 +520,11 @@ bool Tank::update(float seconds)
 
         const float speed = species.swim_speed + (following_food ? 35.0f : 0.0f);
         const float scale = speed / std::max(8.0f, std::sqrt(dx * dx + dy * dy));
-        const float blend = 4.0f * movement_time;
+        const float blend = 4.0f * seconds;
         swimmer.vx += (dx * scale - swimmer.vx) * blend;
         swimmer.vy += (dy * scale - swimmer.vy) * blend;
-        swimmer.x += swimmer.vx * movement_time;
-        swimmer.y += swimmer.vy * movement_time;
+        swimmer.x += swimmer.vx * seconds;
+        swimmer.y += swimmer.vy * seconds;
         bounds.keepInside(swimmer.x, swimmer.y);
         if (std::abs(swimmer.vx) > 3.0f)
         {

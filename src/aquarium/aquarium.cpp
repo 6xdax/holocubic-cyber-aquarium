@@ -8,6 +8,7 @@
 #include <Preferences.h>
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <esp_system.h>
 
 extern const lv_img_dsc_t aquarium_reef;
@@ -265,6 +266,7 @@ void drawFishSprite(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, aquarium::Spe
     const unsigned species_index = static_cast<unsigned>(species);
     const int fish_width = lv_area_get_width(&bounds);
     const int fish_height = lv_area_get_height(&bounds);
+    bool eye_drawn = false;
     for (int row = 0; row < sprite_height; ++row)
     {
         const int y = row * fish_height / sprite_height;
@@ -292,9 +294,31 @@ void drawFishSprite(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, aquarium::Spe
                 {
                     drawBlock(ctx, brush, fishColor(pixel, fish_palettes[species_index]),
                               bounds.x1 + x, bounds.y1 + y, width, height);
+                    eye_drawn |= pixel == 'e';
                 }
             }
             col = end;
+        }
+    }
+
+    // A narrow sprite may lose its eye when a source row or column scales to zero.
+    if (!eye_drawn && fish_width >= 2)
+    {
+        for (int row = 0; row < sprite_height; ++row)
+        {
+            const char *pixels = fish_sprites[species_index][row];
+            const char *eye = std::strchr(pixels, 'e');
+            if (eye != nullptr)
+            {
+                const int col = static_cast<int>(eye - pixels);
+                const int pupil_x = std::max(1, (2 * col + 1) * fish_width / (2 * sprite_width));
+                const int x = bounds.x1 + (faces_right ? pupil_x : fish_width - 1 - pupil_x);
+                const int y = bounds.y1 + (2 * row + 1) * fish_height / (2 * sprite_height);
+                const auto &palette = fish_palettes[species_index];
+                drawBlock(ctx, brush, fishColor('w', palette), x + (faces_right ? -1 : 1), y, 1, 1);
+                drawBlock(ctx, brush, fishColor('e', palette), x, y, 1, 1);
+                break;
+            }
         }
     }
 }
