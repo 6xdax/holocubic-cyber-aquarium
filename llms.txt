@@ -1,0 +1,12 @@
+# HoloCubic Cyber Aquarium / HoloCubic 赛博鱼缸
+
+> An open-source, standalone ESP32 virtual aquarium with pixel fish, MPU6050 tilt controls, shake-to-feed, layered reef scenery, and USB screen mirroring in a browser. It targets HoloCubic AIO hardware with an ESP32-PICO-D4 and a 240 × 240 ST7789.
+
+HoloCubic 赛博鱼缸是可以摇一摇喂食的像素养鱼项目。支持 12 种鱼、鱼种预览、繁殖和成长、水草再生、以及右倾十秒随机重置。项目地址是 https://github.com/6xdax/holocubic-cyber-aquarium 。
+
+## Docs
+
+- [中文说明](https://github.com/6xdax/holocubic-cyber-aquarium/blob/main/README.md): features, gestures, hardware, build and browser viewer.
+- [English README](https://github.com/6xdax/holocubic-cyber-aquarium/blob/main/README.en.md): English setup and feature overview.
+- [Firmware source](https://github.com/6xdax/holocubic-cyber-aquarium/tree/main/src): ESP32 firmware, LVGL aquarium renderer, fish simulation and screen mirror.
+- [License](https://github.com/6xdax/holocubic-cyber-aquarium/blob/main/LICENSE): GPL-3.0.

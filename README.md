@@ -1,0 +1,58 @@
+# HoloCubic 赛博鱼缸（Cyber Aquarium）
+
+[English README](README.en.md) · [GitHub 项目主页](https://github.com/6xdax/holocubic-cyber-aquarium)
+
+给 HoloCubic 和 ESP32 小屏做的开源像素鱼缸。刷入独立固件后，开机直接进入鱼缸。小鱼会自己游动、进食、长大和繁殖，摇一摇就能喂食。
+
+**HoloCubic Cyber Aquarium** is an open-source virtual aquarium for the ESP32-PICO-D4, with a 240 × 240 ST7789 display, MPU6050 motion controls and a USB browser mirror.
+
+<img src="docs/images/reef.png" width="240" alt="HoloCubic 赛博鱼缸的 LVGL 模拟画面，小鱼在错落的礁石、软珊瑚和水草之间游动。"> <img src="docs/images/fish-picker.png" width="240" alt="选鱼界面显示粉紫色的紫草莓像素鱼、鱼种名称和当前鱼群数量。">
+
+## 鱼缸里有什么
+
+- 12 种像素鱼，有各自的体型、成长速度和寿命。饱了的鱼会继续游，饿鱼才会找饲料。
+- 饲料会沉底，没被吃掉的饲料在落底后约 28 秒消失。饿鱼也会啃水草，水草能重新长高。
+- 高低错落的礁石、水草和会摇摆的软珊瑚。鱼可以在礁石前后游过。
+- 选鱼时能看外观预览。右倾 10 秒重置鱼缸，从 12 种鱼里随机挑 4 种，各放一条。鱼和水草的状态会保存到板载 Flash。
+- 用 USB 数据线把小屏画面同步到电脑浏览器，保留 240 × 240 原生分辨率和 RGB565 色彩。
+
+## 硬件和操作
+
+适用于 HoloCubic AIO 常见的 **ESP32-PICO-D4 + ST7789 240 × 240 + MPU6050** 组合。鱼缸可以离线运行，不需要内存卡。上电校准时请把设备放平。
+
+| 动作 | 效果 |
+| --- | --- |
+| 摇一摇 | 喂食 |
+| 左倾 | 打开选鱼菜单 |
+| 选鱼时短左倾或右倾 | 切换鱼种并预览 |
+| 选鱼时前倾 | 将当前鱼种加入鱼缸，最多 10 条 |
+| 后倾 | 关闭选鱼菜单 |
+| 持续右倾 10 秒 | 倒计时归零后重置鱼缸，提前扶正可取消 |
+
+## 编译和烧录
+
+安装 [PlatformIO](https://platformio.org/install)，然后在仓库根目录编译和烧录。
+
+```sh
+pio run -e holocubic
+pio run -e holocubic -t upload
+```
+
+也可以在 VS Code 的 PlatformIO 工具栏使用 **Build** 和 **Upload**。默认按带分光棱镜的 HoloCubic 设置屏幕方向，可在 [board_config.h](include/board_config.h) 调整。编译结果在 `.pio/build/holocubic/firmware.bin`。
+
+## 在浏览器看小屏
+
+用 USB 数据线连接电脑，关闭占用串口的监视器，再运行下面的命令。
+
+```powershell
+python -m pip install -r tools/requirements.txt
+python tools/screen_mirror_usb.py --port COM3
+```
+
+把 `COM3` 换成实际端口。Linux 上常见的是 `/dev/ttyUSB0`。程序会打开 [本机预览页](http://127.0.0.1:8765/)，按 **Ctrl+C** 退出。
+
+需要无线预览时，将 [wifi_credentials.example.h](include/wifi_credentials.example.h) 复制为 `include/wifi_credentials.h`，填入自己的 2.4 GHz Wi‑Fi 再编译。电脑和鱼缸连到同一局域网后，打开 [cyber-aquarium.local:8082](http://cyber-aquarium.local:8082/)，或在 115200 波特率的串口日志查看 `Screen mirror` 后的 IP 地址。
+
+## 来源和许可证
+
+赛博养鱼功能来自 [6xdax/HoloCubic_AIO](https://github.com/6xdax/HoloCubic_AIO)，独立版沿用原项目的 [GPL-3.0 许可证](LICENSE)。感谢 [ClimbSnail/HoloCubic_AIO](https://github.com/ClimbSnail/HoloCubic_AIO) 的固件框架和 [peng-zhihui/HoloCubic](https://github.com/peng-zhihui/HoloCubic) 的原始硬件设计。第三方依赖及字库见 [来源说明](docs/credits.md)。
