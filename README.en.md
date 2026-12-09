@@ -9,7 +9,7 @@ HoloCubic Cyber Aquarium is an open-source pixel-art virtual fish tank for HoloC
 ## Features
 
 - Twelve fish species with different adult sizes, growth rates and lifespans. Fish feed and breed as the tank runs.
-- Food sinks and expires about 28 seconds after reaching the bottom. Hungry fish can graze on regrowing plants.
+- Food sinks and expires about 28 seconds after reaching the bottom. Grazing on regrowing plants delays starvation. Fish also stop swimming, sink, and fade out when they reach the end of their lifespan.
 - Layered reef rocks, waving soft coral and moving fish drawn both behind and in front of the reef.
 - A fish picker with sprite previews. Holding a right tilt for ten seconds resets the tank with four different randomly selected species. Return the device upright during the countdown to cancel.
 - A local browser mirror over USB at the native 240 × 240 resolution with RGB565 color. Wi‑Fi mirroring is optional.

@@ -248,16 +248,15 @@ uint32_t fishColor(char pixel, const FishPalette &palette)
 }
 
 void drawFishSprite(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, aquarium::Species species,
-                    const lv_area_t &bounds, bool faces_right, bool upside_down = false)
+                    const lv_area_t &bounds, bool faces_right)
 {
     const unsigned species_index = static_cast<unsigned>(species);
     const int fish_width = lv_area_get_width(&bounds);
     const int fish_height = lv_area_get_height(&bounds);
     for (int row = 0; row < sprite_height; ++row)
     {
-        const int shown_row = upside_down ? sprite_height - 1 - row : row;
-        const int y = shown_row * fish_height / sprite_height;
-        const int height = (shown_row + 1) * fish_height / sprite_height - y;
+        const int y = row * fish_height / sprite_height;
+        const int height = (row + 1) * fish_height / sprite_height - y;
         if (height == 0)
         {
             continue;
@@ -273,9 +272,10 @@ void drawFishSprite(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, aquarium::Spe
             }
             if (pixel != ' ')
             {
-                const int shown_col = faces_right ? col : sprite_width - end;
-                const int x = shown_col * fish_width / sprite_width;
-                const int width = (shown_col + end - col) * fish_width / sprite_width - x;
+                const int start_x = col * fish_width / sprite_width;
+                const int end_x = end * fish_width / sprite_width;
+                const int x = faces_right ? start_x : fish_width - end_x;
+                const int width = end_x - start_x;
                 if (width > 0)
                 {
                     drawBlock(ctx, brush, fishColor(pixel, fish_palettes[species_index]),
@@ -297,14 +297,14 @@ void drawFish(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, const lv_area_t &ar
     const int width = fish.pixelWidth();
     const int height = fish.pixelHeight();
     const bool dying = fish.life == aquarium::FishLife::Dying;
-    const int bob = static_cast<int>((scene_time / 160 + index) % 3) - 1;
+    const int bob = dying ? 0 : static_cast<int>((scene_time / 160 + index) % 3) - 1;
     const int left = area.x1 + static_cast<int>(fish.x) - width / 2;
     const int top = area.y1 + static_cast<int>(fish.y) - height / 2 + bob;
     lv_area_t bounds;
     lv_area_set(&bounds, left, top, left + width - 1, top + height - 1);
-    brush.bg_opa = dying ? static_cast<lv_opa_t>(210 * fish.dying_seconds / aquarium::death_animation_seconds)
+    brush.bg_opa = dying ? static_cast<lv_opa_t>(LV_OPA_COVER * fish.dying_seconds / aquarium::death_animation_seconds)
                          : static_cast<lv_opa_t>(LV_OPA_COVER);
-    drawFishSprite(ctx, brush, fish.species, bounds, fish.faces_right, dying);
+    drawFishSprite(ctx, brush, fish.species, bounds, fish.faces_right);
 }
 
 void drawPickerPreview(lv_event_t *event)

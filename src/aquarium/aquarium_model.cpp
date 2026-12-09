@@ -19,8 +19,10 @@ constexpr float seaweed_min_growth = 0.10f;
 constexpr float seaweed_bite = 0.30f;
 constexpr float seaweed_regrowth_seconds = 260.0f;
 constexpr float seaweed_hunger = 0.30f;
-constexpr float seaweed_fullness = 0.18f;
+constexpr float seaweed_fullness = 0.10f;
 constexpr float seaweed_meal_growth = 4.0f;
+constexpr float seaweed_starvation_relief = 6.0f;
+constexpr float underfed_threshold = seaweed_hunger + seaweed_fullness;
 constexpr uint8_t meals_to_breed = 2;
 constexpr uint16_t save_version = 4;
 
@@ -326,17 +328,16 @@ bool Tank::update(float seconds)
 
         const SpeciesInfo &species = speciesInfo(swimmer.species);
         swimmer.age_seconds += seconds;
-        const float time_until_empty = swimmer.fullness * species.digestion_seconds;
+        // Count time below the nutrition level a full pellet meal can reach.
+        const float time_well_fed = std::max(0.0f, swimmer.fullness - underfed_threshold) * species.digestion_seconds;
         swimmer.fullness = std::max(0.0f, swimmer.fullness - seconds / species.digestion_seconds);
-        if (swimmer.fullness == 0.0f)
-        {
-            swimmer.starvation_seconds += std::max(0.0f, seconds - time_until_empty);
-        }
+        swimmer.starvation_seconds += std::max(0.0f, seconds - time_well_fed);
         if (swimmer.age_seconds >= swimmer.lifespan_seconds ||
             swimmer.starvation_seconds >= starvation_limit_seconds)
         {
             swimmer.life = FishLife::Dying;
             swimmer.dying_seconds = death_animation_seconds;
+            swimmer.vx = swimmer.vy = 0.0f;
             population_changed = true;
             continue;
         }
@@ -439,17 +440,18 @@ bool Tank::update(float seconds)
                 if (ate_pellet)
                 {
                     target->remaining_seconds = 0.0f;
+                    swimmer.starvation_seconds = 0.0f;
                     swimmer.meals_since_breeding = std::min(meals_to_breed, uint8_t(swimmer.meals_since_breeding + 1));
                 }
                 else
                 {
                     plant_target->growth = std::max(seaweed_min_growth, plant_target->growth - seaweed_bite);
+                    swimmer.starvation_seconds = std::max(0.0f, swimmer.starvation_seconds - seaweed_starvation_relief);
                 }
                 const float meal_growth = ate_pellet ? growth_per_meal : seaweed_meal_growth;
                 const float meal_fullness = ate_pellet ? fullness_per_meal : seaweed_fullness;
                 swimmer.growth_seconds = std::min(species.maturity_seconds, swimmer.growth_seconds + meal_growth);
                 swimmer.fullness = std::min(1.0f, swimmer.fullness + meal_fullness);
-                swimmer.starvation_seconds = 0.0f;
                 boundsFor(swimmer).keepInside(swimmer.x, swimmer.y);
             }
         }
@@ -538,7 +540,7 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
         {
             swimmer->fullness = save.fullness_thousandths[index] / 1000.0f;
         }
-        if (has_starvation && swimmer->fullness == 0.0f)
+        if (has_starvation)
         {
             swimmer->starvation_seconds = save.starvation_tenths[index] / 10.0f;
         }
