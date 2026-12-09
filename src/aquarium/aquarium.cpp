@@ -163,6 +163,17 @@ const char fish_sprites[][sprite_height][sprite_width + 1] = {
         "     ffff  fa  ",
         "               ",
     },
+    {
+        "       fffff   ",
+        "     bfllllff  ",
+        "a   fdbdldbbdf ",
+        "aafdbldlddbwdf ",
+        "aaabdldldddedf ",
+        "aafdbdldldddff ",
+        "a  fbdlddddf   ",
+        "    ffbddff    ",
+        "      ffff     ",
+    },
 };
 static_assert(sizeof(fish_sprites) / sizeof(fish_sprites[0]) == species_count,
               "Each selectable fish needs a sprite");
@@ -189,6 +200,7 @@ const FishPalette fish_palettes[] = {
     {0xad329b, 0x871978, 0xee4cbd, 0xff9be9, 0x9b54e4},
     {0x728497, 0x23313f, 0x3c4c5b, 0xecf7f8, 0x98adbc},
     {0x65768d, 0x77869c, 0xa6b9ca, 0xe3f4f3, 0x9faab6},
+    {0xa0aaa7, 0x2e3741, 0xe8eedb, 0xf9fff3, 0xf3b847},
 };
 static_assert(sizeof(fish_palettes) / sizeof(fish_palettes[0]) == species_count,
               "Each selectable fish needs a palette");
@@ -339,29 +351,31 @@ void drawSeaweed(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, const lv_area_t 
 {
     for (unsigned index = 0; index < aquarium::seaweed_count; ++index)
     {
-        const aquarium::Seaweed &frond = tank.seaweed[index];
+        const aquarium::HabitatPatch &frond = tank.habitat[index];
         if (frond.foreground != foreground)
         {
             continue;
         }
         const int segments = frond.segments();
+        const bool fan_leaf = frond.species == aquarium::HabitatSpecies::SeaLettuce;
+        const bool beaded_leaf = frond.species == aquarium::HabitatSpecies::Halimeda;
         const int cycle = static_cast<int>((scene_time / 145 + index * 3) % 16);
         const int sway = cycle < 8 ? cycle - 4 : 12 - cycle;
         for (int step = 0; step < segments; ++step)
         {
-            const int bend = frond.lean * step / segments +
+            const int bend = static_cast<int>(frond.lean * frond.growth * step / segments) +
                              sway * step * step / (segments * segments);
             const int x = area.x1 + frond.x + bend;
             const int y = area.y1 + frond.base_y - step * aquarium::seaweed_segment_height;
             const uint32_t color = step < segments / 2 ? (foreground ? 0x21604a : 0x163a35)
                                                        : (foreground ? 0x3b9e63 : 0x287359);
             drawBlock(ctx, brush, color, x, y, 3, 5);
-            if (step % 2 != 0)
+            if (step % 2 != 0 || beaded_leaf)
             {
                 const bool left = (step / 2 + index) % 2 == 0;
-                const int leaf_width = 3 + index % 3;
+                const int leaf_width = fan_leaf ? 6 + index % 3 : 3 + index % 3;
                 drawBlock(ctx, brush, foreground ? 0x368d56 : 0x225746,
-                          x + (left ? -leaf_width : 3), y - 2, leaf_width, 3);
+                          x + (left ? -leaf_width : 3), y - 2, leaf_width, beaded_leaf ? 4 : 3);
             }
         }
     }
@@ -381,44 +395,49 @@ void drawSoftCoral(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, const lv_area_
     };
     struct Colony
     {
-        int x, base_y, base_radius, segment_height;
+        int base_radius, segment_height;
         uint32_t base, stem, polyp, highlight;
         const Stalk *stalks;
         unsigned count;
     };
-    constexpr Colony high = {151, 148, 9, 4, 0x573846, 0xb6637e, 0xe68b98, 0xffc4b8,
+    constexpr Colony high = {9, 4, 0x573846, 0xb6637e, 0xe68b98, 0xffc4b8,
                              leather, sizeof(leather) / sizeof(leather[0])};
-    constexpr Colony low = {63, 213, 7, 3, 0x3e2b53, 0x805b9f, 0xb794cd, 0xe9c7f5,
+    constexpr Colony low = {7, 3, 0x3e2b53, 0x805b9f, 0xb794cd, 0xe9c7f5,
                             polyps, sizeof(polyps) / sizeof(polyps[0])};
     const Colony &colony = foreground ? low : high;
+    const auto &patch = tank.habitat[aquarium::seaweed_count + (foreground ? 1 : 0)];
     constexpr int sway[] = {0, 2, 3, 4, 4, 4, 3, 2, 0, -2, -3, -4, -4, -4, -3, -2};
     constexpr unsigned wave_length = sizeof(sway) / sizeof(sway[0]);
-    const int floor = area.y1 + colony.base_y;
-    const int center = area.x1 + colony.x;
+    const int floor = area.y1 + patch.base_y;
+    const int center = area.x1 + patch.x;
     unsigned phase = foreground ? scene_time / 125 + 5 : scene_time / 95;
     for (unsigned index = 0; index < colony.count; ++index, ++phase)
     {
         const Stalk &stalk = colony.stalks[index];
-        int x = center + stalk.root;
+        const int root = static_cast<int>(stalk.root * patch.growth);
+        const int tip = static_cast<int>(stalk.tip * patch.growth);
+        const int segments = std::max(1, static_cast<int>(stalk.segments * patch.growth + 0.5f));
+        int x = center + root;
         int y = floor;
-        const int bend = sway[phase % wave_length];
-        for (int segment = 1; segment <= stalk.segments; ++segment)
+        const int bend = static_cast<int>(sway[phase % wave_length] * patch.growth);
+        for (int segment = 1; segment <= segments; ++segment)
         {
-            const int next = center + stalk.root + (stalk.tip - stalk.root) * segment / stalk.segments +
-                             bend * segment * segment / (stalk.segments * stalk.segments);
+            const int next = center + root + (tip - root) * segment / segments +
+                             bend * segment * segment / (segments * segments);
             y -= colony.segment_height;
             const int left = std::min(next, x);
-            const uint32_t color = segment <= stalk.segments / 3 ? colony.base : colony.stem;
+            const uint32_t color = segment <= segments / 3 ? colony.base : colony.stem;
             drawBlock(ctx, brush, color, left - 1, y, std::abs(next - x) + 3, colony.segment_height + 1);
             x = next;
         }
 
-        const int spread = (scene_time / 190 + phase % wave_length) % 8 < 4 ? 3 : 2;
+        const int spread = patch.growth < 0.40f ? 1 : (scene_time / 190 + phase % wave_length) % 8 < 4 ? 3 : 2;
         drawBlock(ctx, brush, colony.polyp, x - spread, y - 1, spread * 2 + 1, 2);
         drawBlock(ctx, brush, colony.polyp, x - 1, y - 3, 3, 5);
         drawBlock(ctx, brush, colony.highlight, x, y - 2, 2, 2);
     }
-    drawBlock(ctx, brush, colony.base, center - colony.base_radius, floor, colony.base_radius * 2 + 1, 2);
+    const int radius = std::max(2, static_cast<int>(colony.base_radius * patch.growth + 0.5f));
+    drawBlock(ctx, brush, colony.base, center - radius, floor, radius * 2 + 1, 2);
 }
 
 void drawReefImage(lv_draw_ctx_t *ctx, const lv_area_t &area, const lv_img_dsc_t &image, int x, int y)

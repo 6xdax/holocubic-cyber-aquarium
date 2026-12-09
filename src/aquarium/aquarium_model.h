@@ -11,6 +11,8 @@ constexpr int height = 240;
 constexpr unsigned fish_capacity = 10;
 constexpr unsigned food_capacity = 12;
 constexpr unsigned seaweed_count = 10;
+constexpr unsigned coral_count = 2;
+constexpr unsigned habitat_count = seaweed_count + coral_count;
 constexpr int seaweed_segment_height = 4;
 
 enum class Species : uint8_t
@@ -28,7 +30,16 @@ enum class Species : uint8_t
     StrawberryDottyback,
     BlackClownfish,
     SilverArowana,
+    ThreadfinButterflyfish,
     Count
+};
+
+enum Diet : uint8_t
+{
+    PelletsOnly = 0,
+    GrazeAlgae = 1,
+    GrazeCoral = 2,
+    HuntFish = 4
 };
 
 struct SpeciesInfo
@@ -41,6 +52,9 @@ struct SpeciesInfo
     float swim_speed;
     float digestion_seconds;
     float breeding_interval;
+    float starvation_tolerance;
+    uint8_t diet;
+    float prey_width_ratio;
 };
 
 const SpeciesInfo &speciesInfo(Species species);
@@ -87,13 +101,38 @@ struct Food
     float remaining_seconds; // Counts down after the pellet reaches the bottom.
 };
 
-struct Seaweed
+enum class HabitatSpecies : uint8_t
 {
+    FeatherCaulerpa,
+    SeaLettuce,
+    Halimeda,
+    PulsingXenia,
+    LeatherCoral,
+    Count
+};
+
+struct HabitatInfo
+{
+    uint8_t adult_height;
+    uint8_t food_kind;
+    float growth_seconds;
+    float renewal_seconds;
+    float remnant;
+    float bite;
+    float fullness_per_bite;
+};
+
+const HabitatInfo &habitatInfo(HabitatSpecies species);
+
+struct HabitatPatch
+{
+    HabitatSpecies species;
     int x;
     int base_y;
-    int max_segments;
     int lean;
+    uint8_t size_percent;
     float growth;
+    float age_seconds;
     bool foreground;
 
     int segments() const;
@@ -129,6 +168,9 @@ public:
         uint16_t fullness_thousandths[fish_capacity];
         uint16_t starvation_tenths[fish_capacity];
         uint16_t seaweed_growth_thousandths[seaweed_count];
+        uint16_t coral_growth_thousandths[coral_count];
+        uint16_t habitat_age_seconds[habitat_count];
+        uint16_t recruitment_tenths;
     };
 
     Save snapshot() const;
@@ -136,14 +178,16 @@ public:
 
     Fish fish[fish_capacity];
     Food food[food_capacity];
-    Seaweed seaweed[seaweed_count];
+    HabitatPatch habitat[habitat_count];
 
 private:
     uint32_t random_state;
+    float recruitment_seconds;
     float randomBetween(float minimum, float maximum);
     void clear(uint32_t seed);
     Fish *spawn(Species species, float x, float y);
-    bool breed();
+    bool breed(float nursery_cover);
+    bool recruit(float seconds, float algae_cover, float coral_cover);
 };
 
 class ShakeDetector
