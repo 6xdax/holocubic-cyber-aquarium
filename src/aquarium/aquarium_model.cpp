@@ -21,8 +21,15 @@ constexpr float forage_relief = 6.0f;
 constexpr float growth_per_graze = 4.0f;
 constexpr float prey_fullness = 0.42f;
 constexpr float recovery_delay = 52.0f;
+constexpr float minimum_graze = 0.045f;
+constexpr float bottom_algae_reserve = 0.82f;
+constexpr float bottom_replacement_delay = 35.0f;
+constexpr int bottom_left = 14;
+constexpr int bottom_right = width - 14;
+constexpr int bottom_top = 218;
+constexpr int bottom_edge = height - 3;
 constexpr uint8_t meals_to_breed = 2;
-constexpr uint16_t save_version = 5;
+constexpr uint16_t save_version = 6;
 
 const SpeciesInfo species_info[] = {
     {u8"霓虹灯鱼", 26, 12, 120.0f, 15.0f * 60.0f, 38.0f, 145.0f, 105.0f, 195.0f, PelletsOnly, 0},
@@ -43,11 +50,11 @@ static_assert(sizeof(species_info) / sizeof(species_info[0]) == static_cast<unsi
               "Each selectable fish needs species data");
 
 constexpr HabitatInfo habitat_info[] = {
-    {108, GrazeAlgae, 240.0f, 780.0f, 0.10f, 0.22f, 0.10f}, // 羽叶蕨藻
-    {56, GrazeAlgae, 190.0f, 600.0f, 0.10f, 0.24f, 0.11f},  // 石莼
-    {44, GrazeAlgae, 420.0f, 1020.0f, 0.10f, 0.14f, 0.065f}, // 仙掌藻
-    {18, GrazeCoral, 335.0f, 1150.0f, 0.15f, 0.22f, 0.145f}, // 脉动软珊瑚
-    {36, GrazeCoral, 570.0f, 1800.0f, 0.18f, 0.15f, 0.12f}, // 皮革软珊瑚
+    {108, GrazeAlgae, 240.0f, 780.0f, 0.02f, 0.22f, 0.10f}, // 羽叶蕨藻
+    {56, GrazeAlgae, 190.0f, 600.0f, 0.02f, 0.24f, 0.11f},  // 石莼
+    {44, GrazeAlgae, 420.0f, 1020.0f, 0.02f, 0.14f, 0.065f}, // 仙掌藻
+    {18, GrazeCoral, 335.0f, 1150.0f, 0.02f, 0.22f, 0.145f}, // 脉动软珊瑚
+    {36, GrazeCoral, 570.0f, 1800.0f, 0.02f, 0.15f, 0.12f}, // 皮革软珊瑚
 };
 static_assert(sizeof(habitat_info) / sizeof(habitat_info[0]) == static_cast<unsigned>(HabitatSpecies::Count),
               "Each habitat species needs growth and grazing data");
@@ -67,6 +74,27 @@ constexpr HabitatPatch starter_habitat[habitat_count] = {
     {Habitat::SeaLettuce, 223, 233, 5, 64, 0.67f, 0, true},
     {Habitat::LeatherCoral, 151, 148, 4, 100, 0.53f, 0, false},
     {Habitat::PulsingXenia, 63, 213, -6, 100, 0.59f, 0, true},
+};
+
+constexpr BottomSpeciesInfo bottom_species_info[] = {
+    {23, 13, 10.0f, 150.0f, 1080.0f, 8.0f, 0.065f, true},  // 翡翠蟹
+    {26, 14, 15.0f, 110.0f,  840.0f, 5.0f, 0.0f, true},    // 清洁虾
+    {15, 11,  3.0f, 230.0f, 1620.0f, 13.0f, 0.045f, false}, // 马蹄螺
+};
+static_assert(sizeof(bottom_species_info) / sizeof(bottom_species_info[0]) == bottom_dweller_count,
+              "Each bottom dweller needs a species entry");
+
+struct BottomWaypoint
+{
+    int x;
+    int y;
+};
+
+constexpr unsigned waypoints_per_dweller = 4;
+constexpr BottomWaypoint bottom_routes[bottom_dweller_count][waypoints_per_dweller] = {
+    {{88, 232}, {132, 234}, {160, 228}, {62, 233}},
+    {{186, 228}, {206, 221}, {218, 233}, {158, 234}},
+    {{37, 230}, {52, 221}, {89, 225}, {21, 234}},
 };
 
 float clamp(float value, float minimum, float maximum)
@@ -97,6 +125,11 @@ uint16_t toTenths(float seconds)
 {
     return static_cast<uint16_t>(seconds * 10.0f + 0.5f);
 }
+
+uint16_t toThousandths(float growth)
+{
+    return static_cast<uint16_t>(growth * 1000.0f + 0.5f);
+}
 }
 
 const SpeciesInfo &speciesInfo(Species species)
@@ -107,6 +140,11 @@ const SpeciesInfo &speciesInfo(Species species)
 const HabitatInfo &habitatInfo(HabitatSpecies species)
 {
     return habitat_info[static_cast<unsigned>(species)];
+}
+
+bool HabitatPatch::rootOnly() const
+{
+    return growth < habitatInfo(species).remnant + minimum_graze;
 }
 
 int HabitatPatch::segments() const
@@ -126,6 +164,31 @@ int HabitatPatch::tipY() const
     return base_y - (info.food_kind == GrazeCoral
                          ? static_cast<int>(info.adult_height * growth)
                          : (segments() - 1) * seaweed_segment_height);
+}
+
+const BottomSpeciesInfo &bottomSpeciesInfo(BottomSpecies species)
+{
+    return bottom_species_info[static_cast<unsigned>(species)];
+}
+
+bool BottomDweller::visible() const
+{
+    return age_seconds < bottomSpeciesInfo(species).lifespan_seconds;
+}
+
+float BottomDweller::sizeFraction() const
+{
+    return 0.72f + 0.28f * std::min(1.0f, age_seconds / bottomSpeciesInfo(species).maturity_seconds);
+}
+
+int BottomDweller::pixelWidth() const
+{
+    return static_cast<int>(bottomSpeciesInfo(species).adult_width * sizeFraction() + 0.5f);
+}
+
+int BottomDweller::pixelHeight() const
+{
+    return static_cast<int>(bottomSpeciesInfo(species).adult_height * sizeFraction() + 0.5f);
 }
 
 float Fish::sizeFraction() const
@@ -171,6 +234,23 @@ void Tank::clear(uint32_t seed)
         pellet = {};
     }
     std::copy_n(starter_habitat, habitat_count, habitat);
+    for (unsigned index = 0; index < bottom_dweller_count; ++index)
+    {
+        startBottomDweller(index, bottom_species_info[index].maturity_seconds * 0.60f);
+    }
+}
+
+void Tank::startBottomDweller(unsigned index, float age_seconds)
+{
+    BottomDweller &animal = bottom_dwellers[index];
+    const BottomWaypoint &home = bottom_routes[index][0];
+    animal = {};
+    animal.species = static_cast<BottomSpecies>(index);
+    animal.x = home.x;
+    animal.feet_y = home.y;
+    animal.age_seconds = age_seconds;
+    animal.waypoint = 1;
+    animal.faces_right = true;
 }
 
 Fish *Tank::spawn(Species species, float x, float y, bool replace_dying)
@@ -338,6 +418,111 @@ bool Tank::recruit(float seconds, float algae_cover, float coral_cover)
     return true;
 }
 
+void Tank::updateBottomDwellers(float seconds, const bool *claimed)
+{
+    constexpr float forage_radius = 64.0f;
+    for (unsigned index = 0; index < bottom_dweller_count; ++index)
+    {
+        BottomDweller &animal = bottom_dwellers[index];
+        const auto &info = bottomSpeciesInfo(animal.species);
+        animal.age_seconds += seconds;
+        animal.moving = false;
+        if (!animal.visible())
+        {
+            if (animal.age_seconds >= info.lifespan_seconds + bottom_replacement_delay)
+            {
+                startBottomDweller(index, 0.0f);
+            }
+            continue;
+        }
+
+        animal.forage_cooldown = std::max(0.0f, animal.forage_cooldown - seconds);
+        Food *crumb = nullptr;
+        HabitatPatch *algae = nullptr;
+        const BottomWaypoint &waypoint = bottom_routes[index][animal.waypoint];
+        float target_x = waypoint.x;
+        float target_y = waypoint.y;
+        if (animal.forage_cooldown == 0.0f && info.eats_pellets)
+        {
+            float nearest = forage_radius * forage_radius;
+            for (unsigned pellet_index = 0; pellet_index < food_capacity; ++pellet_index)
+            {
+                Food &pellet = food[pellet_index];
+                const float dx = pellet.x - animal.x;
+                const float dy = bottom_edge - animal.feet_y;
+                const float distance = dx * dx + dy * dy;
+                if (!claimed[pellet_index] && pellet.remaining_seconds > 0.0f && pellet.y >= food_shelf &&
+                    distance < nearest)
+                {
+                    nearest = distance;
+                    crumb = &pellet;
+                    target_x = clamp(pellet.x, bottom_left, bottom_right);
+                    target_y = bottom_edge;
+                }
+            }
+        }
+        if (animal.forage_cooldown == 0.0f && crumb == nullptr && info.algae_bite > 0.0f)
+        {
+            float nearest = forage_radius * forage_radius;
+            for (unsigned patch_index = 0; patch_index < seaweed_count; ++patch_index)
+            {
+                HabitatPatch &patch = habitat[patch_index];
+                if (patch.base_y < bottom_top - 5 || patch.growth < bottom_algae_reserve + info.algae_bite)
+                {
+                    continue;
+                }
+                const float x = clamp(patch.x, bottom_left, bottom_right);
+                const float y = clamp(patch.base_y + 2, bottom_top, bottom_edge);
+                const float dx = x - animal.x;
+                const float dy = y - animal.feet_y;
+                const float distance = dx * dx + dy * dy;
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    algae = &patch;
+                    target_x = x;
+                    target_y = y;
+                }
+            }
+        }
+
+        const float dx = target_x - animal.x;
+        const float dy = target_y - animal.feet_y;
+        const float distance = std::sqrt(dx * dx + dy * dy);
+        const float step = info.speed * seconds;
+        if (std::abs(dx) > 0.5f)
+        {
+            animal.faces_right = dx > 0.0f;
+        }
+        if (distance > step)
+        {
+            const float travel = step / distance;
+            animal.x += travel * dx;
+            animal.feet_y += travel * dy;
+            animal.moving = true;
+            continue;
+        }
+
+        animal.x = target_x;
+        animal.feet_y = target_y;
+        animal.moving = distance > 0.001f;
+        if (crumb != nullptr)
+        {
+            crumb->remaining_seconds = 0.0f;
+            animal.forage_cooldown = info.forage_interval;
+        }
+        else if (algae != nullptr)
+        {
+            algae->growth = std::max(bottom_algae_reserve, algae->growth - info.algae_bite);
+            animal.forage_cooldown = info.forage_interval;
+        }
+        else
+        {
+            animal.waypoint = (animal.waypoint + 1) % waypoints_per_dweller;
+        }
+    }
+}
+
 bool Tank::update(float seconds)
 {
     if (seconds <= 0.0f || !std::isfinite(seconds))
@@ -479,11 +664,12 @@ bool Tank::updateStep(float seconds)
             for (HabitatPatch &patch : habitat)
             {
                 const auto &info = habitatInfo(patch.species);
-                if ((species.diet & info.food_kind) && patch.growth >= info.remnant + info.bite)
+                if ((species.diet & info.food_kind) && !patch.rootOnly())
                 {
                     const float dx = patch.tipX() - swimmer.x;
                     const float dy = patch.tipY() - swimmer.y;
-                    const float distance = (dx * dx + dy * dy) / info.fullness_per_bite;
+                    const float portion = std::min(1.0f, (patch.growth - info.remnant) / info.bite);
+                    const float distance = (dx * dx + dy * dy) / (info.fullness_per_bite * portion);
                     if (distance < nearest)
                     {
                         graze_target = &patch;
@@ -540,6 +726,7 @@ bool Tank::updateStep(float seconds)
             {
                 float meal_growth = growth_per_meal;
                 float meal_fullness = fullness_per_meal;
+                bool substantial_meal = true;
                 if (target != nullptr)
                 {
                     target->remaining_seconds = 0.0f;
@@ -555,18 +742,25 @@ bool Tank::updateStep(float seconds)
                 else
                 {
                     const auto &info = habitatInfo(graze_target->species);
-                    graze_target->growth = std::max(info.remnant, graze_target->growth - info.bite);
-                    meal_growth = growth_per_graze;
-                    meal_fullness = info.fullness_per_bite;
-                    swimmer.starvation_seconds = std::max(0.0f, swimmer.starvation_seconds - forage_relief);
+                    const float bite = std::min(info.bite, graze_target->growth - info.remnant);
+                    const float portion = bite / info.bite;
+                    graze_target->growth = std::max(info.remnant, graze_target->growth - bite);
+                    meal_growth = growth_per_graze * portion;
+                    meal_fullness = info.fullness_per_bite * portion;
+                    swimmer.starvation_seconds = std::max(0.0f, swimmer.starvation_seconds - forage_relief * portion);
+                    substantial_meal = portion >= 0.5f;
                 }
-                swimmer.meals_since_breeding = std::min(meals_to_breed, uint8_t(swimmer.meals_since_breeding + 1));
+                if (substantial_meal)
+                {
+                    swimmer.meals_since_breeding = std::min(meals_to_breed, uint8_t(swimmer.meals_since_breeding + 1));
+                }
                 swimmer.growth_seconds = std::min(species.maturity_seconds, swimmer.growth_seconds + meal_growth);
                 swimmer.fullness = std::min(1.0f, swimmer.fullness + meal_fullness);
                 boundsFor(swimmer).keepInside(swimmer.x, swimmer.y);
             }
         }
     }
+    updateBottomDwellers(seconds, claimed);
     float algae_cover = 0.0f;
     float coral_cover = 0.0f;
     for (unsigned index = 0; index < seaweed_count; ++index)
@@ -596,25 +790,34 @@ Tank::Save Tank::snapshot() const
                                toTenths(swimmer.growth_seconds), lifetime,
                                toTenths(swimmer.breeding_cooldown), swimmer.species,
                                swimmer.meals_since_breeding};
-            save.fullness_thousandths[index] = static_cast<uint16_t>(swimmer.fullness * 1000.0f + 0.5f);
+            save.fullness_thousandths[index] = toThousandths(swimmer.fullness);
             save.starvation_tenths[index] = std::min(toTenths(swimmer.starvation_seconds),
                 uint16_t(toTenths(speciesInfo(swimmer.species).starvation_tolerance) - 1));
         }
     }
     for (unsigned index = 0; index < seaweed_count; ++index)
     {
-        save.seaweed_growth_thousandths[index] = static_cast<uint16_t>(habitat[index].growth * 1000.0f + 0.5f);
+        save.seaweed_growth_thousandths[index] = toThousandths(habitat[index].growth);
     }
     for (unsigned index = 0; index < coral_count; ++index)
     {
-        save.coral_growth_thousandths[index] =
-            static_cast<uint16_t>(habitat[seaweed_count + index].growth * 1000.0f + 0.5f);
+        save.coral_growth_thousandths[index] = toThousandths(habitat[seaweed_count + index].growth);
     }
     for (unsigned index = 0; index < habitat_count; ++index)
     {
         save.habitat_age_seconds[index] = static_cast<uint16_t>(habitat[index].age_seconds);
     }
     save.recruitment_tenths = std::min(toTenths(recruitment_seconds), uint16_t(toTenths(recovery_delay) - 1));
+    for (unsigned index = 0; index < bottom_dweller_count; ++index)
+    {
+        const auto &animal = bottom_dwellers[index];
+        const auto &info = bottomSpeciesInfo(animal.species);
+        const float age_limit = info.lifespan_seconds + (animal.visible() ? 0.0f : bottom_replacement_delay);
+        save.bottom_dwellers[index] = {
+            std::min(toTenths(animal.age_seconds), uint16_t(toTenths(age_limit) - 1)),
+            toTenths(animal.x), toTenths(animal.feet_y), toTenths(animal.forage_cooldown),
+            animal.waypoint, uint8_t(animal.faces_right)};
+    }
     return save;
 }
 
@@ -624,8 +827,10 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
     const bool fullness_only = save.version == 2 && stored_size == offsetof(Save, starvation_tenths);
     const bool starvation_only = save.version == 3 && stored_size == offsetof(Save, seaweed_growth_thousandths);
     const bool plants_only = save.version == 4 && stored_size == offsetof(Save, coral_growth_thousandths);
+    const bool habitat_only = save.version == 5 && stored_size == offsetof(Save, bottom_dwellers);
     const bool current = save.version == save_version && stored_size == sizeof(Save);
-    const bool has_starvation = starvation_only || plants_only || current;
+    const bool has_coral = habitat_only || current;
+    const bool has_starvation = starvation_only || plants_only || has_coral;
     if ((!original && !fullness_only && !has_starvation) || save.count > fish_capacity)
     {
         return false;
@@ -639,7 +844,7 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
         {
             return false;
         }
-        if (!current && record.species >= Species::ThreadfinButterflyfish)
+        if (!has_coral && record.species >= Species::ThreadfinButterflyfish)
         {
             return false;
         }
@@ -653,25 +858,25 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
             return false;
         }
     }
-    if (plants_only || current)
+    if (plants_only || has_coral)
     {
         for (unsigned index = 0; index < seaweed_count; ++index)
         {
             const auto &info = habitatInfo(starter_habitat[index].species);
             const uint16_t growth = save.seaweed_growth_thousandths[index];
-            if (growth < info.remnant * 1000.0f || growth > 1000)
+            if (growth < toThousandths(info.remnant) || growth > 1000)
             {
                 return false;
             }
         }
     }
-    if (current)
+    if (has_coral)
     {
         for (unsigned index = 0; index < coral_count; ++index)
         {
             const auto &info = habitatInfo(starter_habitat[seaweed_count + index].species);
             const uint16_t growth = save.coral_growth_thousandths[index];
-            if (growth < info.remnant * 1000.0f || growth > 1000)
+            if (growth < toThousandths(info.remnant) || growth > 1000)
             {
                 return false;
             }
@@ -686,6 +891,22 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
         if (save.recruitment_tenths >= toTenths(recovery_delay))
         {
             return false;
+        }
+    }
+    if (current)
+    {
+        for (unsigned index = 0; index < bottom_dweller_count; ++index)
+        {
+            const auto &record = save.bottom_dwellers[index];
+            const auto &info = bottom_species_info[index];
+            if (record.age_tenths >= toTenths(info.lifespan_seconds + bottom_replacement_delay) ||
+                record.x_tenths < bottom_left * 10 || record.x_tenths > bottom_right * 10 ||
+                record.feet_y_tenths < bottom_top * 10 || record.feet_y_tenths > bottom_edge * 10 ||
+                record.forage_cooldown_tenths > toTenths(info.forage_interval) ||
+                record.waypoint >= waypoints_per_dweller || record.faces_right > 1)
+            {
+                return false;
+            }
         }
     }
 
@@ -709,14 +930,14 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
         }
         boundsFor(*swimmer).keepInside(swimmer->x, swimmer->y);
     }
-    if (plants_only || current)
+    if (plants_only || has_coral)
     {
         for (unsigned index = 0; index < seaweed_count; ++index)
         {
             habitat[index].growth = save.seaweed_growth_thousandths[index] / 1000.0f;
         }
     }
-    if (current)
+    if (has_coral)
     {
         for (unsigned index = 0; index < coral_count; ++index)
         {
@@ -727,6 +948,20 @@ bool Tank::restore(const Save &save, uint32_t seed, std::size_t stored_size)
             habitat[index].age_seconds = save.habitat_age_seconds[index];
         }
         recruitment_seconds = save.recruitment_tenths / 10.0f;
+    }
+    if (current)
+    {
+        for (unsigned index = 0; index < bottom_dweller_count; ++index)
+        {
+            const auto &record = save.bottom_dwellers[index];
+            auto &animal = bottom_dwellers[index];
+            animal.age_seconds = record.age_tenths / 10.0f;
+            animal.x = record.x_tenths / 10.0f;
+            animal.feet_y = record.feet_y_tenths / 10.0f;
+            animal.forage_cooldown = record.forage_cooldown_tenths / 10.0f;
+            animal.waypoint = record.waypoint;
+            animal.faces_right = record.faces_right != 0;
+        }
     }
     return true;
 }

@@ -6,19 +6,20 @@
 
 **HoloCubic Cyber Aquarium** is an open-source virtual aquarium for the ESP32-PICO-D4, with a 240 × 240 ST7789 display, MPU6050 motion controls and a USB browser mirror.
 
-<img src="docs/images/reef.png" width="240" alt="当前固件的 LVGL 模拟画面，鱼在礁石、软珊瑚和水草之间巡游。"> <img src="docs/images/fish-picker.png" width="240" alt="选鱼界面显示人字蝶鱼的像素外观、名字和缸内数量。">
+<img src="docs/images/benthic-reef.png" width="240" alt="鱼在礁石旁巡游，翡翠蟹、清洁虾和马蹄螺沿着缸底活动。"> <img src="docs/images/fish-picker.png" width="240" alt="选鱼界面显示人字蝶鱼的像素外观、名字和缸内数量。">
 
-[更多运行截图和回归结果](docs/runtime.md) · [运行演示视频（MP4）](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
+[更多运行截图和回归结果](docs/runtime.md) · [生态循环演示视频（MP4）](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
 
 ## 鱼缸里有什么
 
 - 13 种像素鱼，有各自的体型、成长速度和寿命。饱了的鱼会继续游，饿鱼才会找饲料。
 - 饲料会沉底，落底后约 28 秒消失。缺食的鱼按食性刮藻、吃珊瑚或捕食小鱼。鱼群变少后，藻和珊瑚会加速恢复，礁缝会补入新的鱼苗。鱼苗进食、长大和繁殖，形成下一轮循环。
 - 高低错落的礁石、水草和会摇摆的软珊瑚。鱼可以在礁石前后游过。
-- 选鱼时能看外观预览。右倾 10 秒重置鱼缸，从 13 种鱼里随机挑 4 种，各放一条。鱼和水草的状态会保存到板载 Flash。
+- 藻和软珊瑚被啃到最低会留约 2% 的附着基部，再慢慢长回来。缸底有翡翠蟹、清洁虾和马蹄螺，会在沙地和礁石间觅食。
+- 选鱼时能看外观预览。右倾 10 秒重置鱼缸，从 13 种鱼里随机挑 4 种，各放一条。鱼、造景和缸底动物的状态会保存到板载 Flash。
 - 用 USB 数据线把小屏画面同步到电脑浏览器，保留 240 × 240 原生分辨率和 RGB565 色彩。
 
-[查看 13 种鱼、3 种藻和 2 种软珊瑚的属性表](docs/ecology.md)
+[查看鱼、藻、软珊瑚和底栖动物的属性表](docs/ecology.md)
 
 ## 硬件和操作
 

@@ -135,9 +135,51 @@ struct HabitatPatch
     float age_seconds;
     bool foreground;
 
+    bool rootOnly() const;
     int segments() const;
     int tipX() const;
     int tipY() const;
+};
+
+enum class BottomSpecies : uint8_t
+{
+    EmeraldCrab,
+    CleanerShrimp,
+    TrochusSnail,
+    Count
+};
+
+constexpr unsigned bottom_dweller_count = static_cast<unsigned>(BottomSpecies::Count);
+
+struct BottomSpeciesInfo
+{
+    uint8_t adult_width;
+    uint8_t adult_height;
+    float speed;
+    float maturity_seconds;
+    float lifespan_seconds;
+    float forage_interval;
+    float algae_bite;
+    bool eats_pellets;
+};
+
+const BottomSpeciesInfo &bottomSpeciesInfo(BottomSpecies species);
+
+struct BottomDweller
+{
+    BottomSpecies species;
+    float x;
+    float feet_y;
+    float age_seconds;
+    float forage_cooldown;
+    uint8_t waypoint;
+    bool faces_right;
+    bool moving;
+
+    bool visible() const;
+    float sizeFraction() const;
+    int pixelWidth() const;
+    int pixelHeight() const;
 };
 
 class Tank
@@ -160,6 +202,16 @@ public:
         uint8_t meals_since_breeding;
     };
 
+    struct BottomDwellerRecord
+    {
+        uint16_t age_tenths;
+        uint16_t x_tenths;
+        uint16_t feet_y_tenths;
+        uint16_t forage_cooldown_tenths;
+        uint8_t waypoint;
+        uint8_t faces_right;
+    };
+
     struct Save
     {
         uint16_t version;
@@ -171,6 +223,7 @@ public:
         uint16_t coral_growth_thousandths[coral_count];
         uint16_t habitat_age_seconds[habitat_count];
         uint16_t recruitment_tenths;
+        BottomDwellerRecord bottom_dwellers[bottom_dweller_count];
     };
 
     Save snapshot() const;
@@ -179,12 +232,15 @@ public:
     Fish fish[fish_capacity];
     Food food[food_capacity];
     HabitatPatch habitat[habitat_count];
+    BottomDweller bottom_dwellers[bottom_dweller_count];
 
 private:
     uint32_t random_state;
     float recruitment_seconds;
     float randomBetween(float minimum, float maximum);
     void clear(uint32_t seed);
+    void startBottomDweller(unsigned index, float age_seconds);
+    void updateBottomDwellers(float seconds, const bool *claimed);
     Fish *spawn(Species species, float x, float y, bool replace_dying = false);
     bool updateStep(float seconds);
     bool breed(float nursery_cover);
