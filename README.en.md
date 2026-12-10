@@ -12,7 +12,7 @@ HoloCubic Cyber Aquarium is an open-source pixel-art virtual fish tank for HoloC
 
 - Thirteen fish species with different adult sizes, growth rates and lifespans. Fish feed and breed as the tank runs.
 - Diets differ by species. Some fish graze on algae, threadfin butterflyfish also browse coral, and some larger fish hunt smaller fish. As the tank empties, algae and coral grow faster. The reef nursery brings back fry once the habitat recovers, starting another cycle.
-- Layered reef rocks, waving soft coral and moving fish drawn both behind and in front of the reef.
+- Layered reef rocks, waving soft coral and fish swimming behind and in front of the reef. Bubbles rise from random spots near the bottom, grow, and fade at the surface.
 - Algae and soft corals can be grazed down to a tiny attachment point before regrowing. An emerald crab, a cleaner shrimp and a trochus snail forage along the bottom.
 - A fish picker with sprite previews. Holding a right tilt for ten seconds resets the tank with four different randomly selected species. Return the device upright during the countdown to cancel.
 - A local browser mirror over USB at the native 240 × 240 resolution with RGB565 color. Wi‑Fi mirroring is optional.

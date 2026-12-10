@@ -217,6 +217,7 @@ lv_obj_t *reset_message = nullptr;
 uint32_t started_at;
 uint32_t last_frame_at;
 uint32_t scene_time;
+uint32_t bubble_seed;
 uint32_t last_save_at;
 uint32_t picker_used_at;
 uint32_t pending_tilt_at;
@@ -493,6 +494,63 @@ void drawReefImage(lv_draw_ctx_t *ctx, const lv_area_t &area, const lv_img_dsc_t
     lv_draw_img(ctx, &image_style, &bounds, &image);
 }
 
+uint32_t bubbleVariation(uint32_t value)
+{
+    value = (value ^ (value >> 16)) * 0x7feb352du;
+    value = (value ^ (value >> 15)) * 0x846ca68bu;
+    return value ^ (value >> 16);
+}
+
+void drawBubbles(lv_draw_ctx_t *ctx, const lv_area_t &area)
+{
+    constexpr unsigned bubble_count = 6;
+    constexpr int surface_y = 3;
+    constexpr uint32_t fade_ms = 200;
+    lv_draw_rect_dsc_t ring;
+    lv_draw_rect_dsc_init(&ring);
+    ring.bg_opa = LV_OPA_TRANSP;
+    ring.radius = LV_RADIUS_CIRCLE;
+    ring.border_width = 1;
+    ring.border_color = lv_color_hex(0x58989d);
+    lv_draw_rect_dsc_t highlight;
+    lv_draw_rect_dsc_init(&highlight);
+
+    for (unsigned index = 0; index < bubble_count; ++index)
+    {
+        const uint32_t period = 7900 + index * 610;
+        const uint32_t time = scene_time + index * 1730;
+        // Derive one stable set of values per ascent so partial redraws agree.
+        const uint32_t variation = bubbleVariation(bubble_seed ^ (index + 1) * 0x9e3779b9u ^ (time / period));
+        const uint32_t slot_time = time % period;
+        const uint32_t delay = variation & 1023u;
+        const uint32_t rise_ms = 5200 + ((variation >> 10) & 1023u);
+        if (slot_time < delay || slot_time >= delay + rise_ms)
+        {
+            continue;
+        }
+
+        const uint32_t age = slot_time - delay;
+        const uint32_t remaining = rise_ms - age;
+        const int max_diameter = 5 + ((variation >> 20) & 3u);
+        const int diameter = 2 + ((max_diameter - 2) * age + rise_ms / 2) / rise_ms;
+        const int source_y = 213 + ((variation >> 24) & 15u);
+        const int phase = (age / 132 + index * 3) % 20;
+        const int sway = phase < 10 ? phase - 5 : 15 - phase;
+        const int x = area.x1 + 13 + static_cast<int>((variation >> 16) % (aquarium::width - 26)) + sway;
+        const int y = area.y1 + source_y - (source_y - surface_y) * age / rise_ms;
+        lv_area_t bounds;
+        lv_area_set(&bounds, x - diameter / 2, y, x - diameter / 2 + diameter - 1, y + diameter - 1);
+        ring.border_opa = LV_OPA_70 * std::min(remaining, fade_ms) / fade_ms;
+        lv_draw_rect(ctx, &ring, &bounds);
+
+        if (diameter >= 4)
+        {
+            highlight.bg_opa = ring.border_opa;
+            drawBlock(ctx, highlight, 0xa4e4de, bounds.x1 + 1, y + 1, 1, 1);
+        }
+    }
+}
+
 void drawTank(lv_event_t *event)
 {
     lv_area_t area;
@@ -506,13 +564,7 @@ void drawTank(lv_event_t *event)
     drawBlock(ctx, brush, 0x30332a, area.x1, area.y1 + 220, aquarium::width, 20);
     drawBlock(ctx, brush, 0x443b30, area.x1, area.y1 + 231, aquarium::width, 9);
     drawSeaweed(ctx, brush, area, false);
-    for (unsigned index = 0; index < 7; ++index)
-    {
-        const int x = area.x1 + 13 + (index * 53) % (aquarium::width - 26);
-        const int y = area.y2 - ((scene_time / (53 + index * 8) + index * 33) % (aquarium::height - 3)) - 2;
-        const int size = index % 3 == 0 ? 3 : 2;
-        drawBlock(ctx, brush, 0x204956, x, y, size, size);
-    }
+    drawBubbles(ctx, area);
 
     // A few fish swim behind the reef, with the rest in the open water in front.
     for (unsigned index = 0; index < aquarium::fish_capacity; index += 3)
@@ -723,6 +775,7 @@ void beginAquarium()
     shake_detector = {};
     started_at = last_frame_at = last_save_at = millis();
     scene_time = 0;
+    bubble_seed = esp_random();
     pending_tilt = UNKNOWN;
     selected_species = aquarium::Species::NeonTetra;
     picker_open = forward_latched = side_latched = false;
