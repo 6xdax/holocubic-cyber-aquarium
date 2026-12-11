@@ -8,11 +8,18 @@ HoloCubic Cyber Aquarium is an open-source pixel-art virtual fish tank for HoloC
 
 [More runtime screenshots and tests](docs/runtime.md) · [Ecosystem demo (MP4)](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
 
+## Latest GIF
+
+This 10-second offscreen capture of the latest standalone pixel firmware shows fish turning as they swim, bubbles rising, bottom dwellers moving, and feeding triggered by simulated shaking.
+
+![Swimming, bubbles and feeding in the standalone pixel aquarium](docs/media/aquarium-current.gif)
+
 ## Features
 
 - Thirteen fish species with different adult sizes, growth rates and lifespans. Fish feed and breed as the tank runs.
+- The Dragon Soul torch coral sways in the current alongside the existing seaweed and soft corals.
 - Diets differ by species. Some fish graze on algae, threadfin butterflyfish also browse coral, and some larger fish hunt smaller fish. As the tank empties, algae and coral grow faster. The reef nursery brings back fry once the habitat recovers, starting another cycle.
-- Layered reef rocks, waving soft coral and fish swimming behind and in front of the reef. Bubbles rise from random spots near the bottom, grow, and fade at the surface.
+- Fish smoothly pitch as they swim in front of and behind the reef, usually within 20 degrees of level and up to 45 degrees. Bubbles rise from random spots near the bottom, grow, and fade at the surface.
 - Algae and soft corals can be grazed down to a tiny attachment point before regrowing. An emerald crab, a cleaner shrimp and a trochus snail forage along the bottom.
 - A fish picker with sprite previews. Holding a right tilt for ten seconds resets the tank with four different randomly selected species. Return the device upright during the countdown to cancel.
 - A local browser mirror over USB at the native 240 × 240 resolution with RGB565 color. Wi‑Fi mirroring is optional.
@@ -30,7 +37,7 @@ pio run -e holocubic
 pio run -e holocubic -t upload
 ```
 
-Set the prism orientation and motion axes in [board_config.h](include/board_config.h). The on-screen fish picker uses Simplified Chinese. Tilt left to open it, tilt left or right to browse, tilt forward to add a fish, and tilt back to close it. Shake to feed.
+Set the prism orientation and motion axes in [board_config.h](include/board_config.h). The on-screen fish picker uses Simplified Chinese. Tilt left to open it. Hold a left or right tilt to cycle through the species one at a time. Follow the on-screen tilt hint to add the selected fish. Shake to feed.
 
 ## Browser mirror
 
