@@ -12,9 +12,11 @@
 
 ## 最新动图
 
-这段 10 秒动图由新版独立像素固件离屏生成，展示鱼身随游向转动、气泡上浮、底栖动物活动和模拟摇动喂食。
+三张动图均为独立像素版固件的 240 × 240 离屏画面，摇动和倾斜由模拟输入触发。
 
-![独立像素鱼缸的游动、气泡和喂食](docs/media/aquarium-current.gif)
+| 礁间巡游 | 摇一摇喂食 | 倾斜选鱼并添加 |
+| :---: | :---: | :---: |
+| ![鱼在礁石间巡游，底栖动物在缸底活动](docs/media/aquarium-reef-swim.gif) | ![摇动触发投食，饲料从水面落下](docs/media/aquarium-shake-feeding.gif) | ![倾斜打开选鱼窗口，切换并添加鱼](docs/media/aquarium-tilt-picker.gif) |
 
 ## 鱼缸里有什么
 

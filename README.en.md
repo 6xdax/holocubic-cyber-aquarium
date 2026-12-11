@@ -8,11 +8,13 @@ HoloCubic Cyber Aquarium is an open-source pixel-art virtual fish tank for HoloC
 
 [More runtime screenshots and tests](docs/runtime.md) · [Ecosystem demo (MP4)](https://raw.githubusercontent.com/6xdax/holocubic-cyber-aquarium/main/docs/media/aquarium-demo.mp4)
 
-## Latest GIF
+## Latest GIFs
 
-This 10-second offscreen capture of the latest standalone pixel firmware shows fish turning as they swim, bubbles rising, bottom dwellers moving, and feeding triggered by simulated shaking.
+These GIFs show the standalone pixel firmware running offscreen at 240 × 240. Shake and tilt inputs are simulated.
 
-![Swimming, bubbles and feeding in the standalone pixel aquarium](docs/media/aquarium-current.gif)
+| Around the reef | Shake to feed | Tilt to pick and add fish |
+| :---: | :---: | :---: |
+| ![Fish swim around the reef while bottom dwellers forage](docs/media/aquarium-reef-swim.gif) | ![Simulated shaking releases food pellets at the surface](docs/media/aquarium-shake-feeding.gif) | ![The fish picker opens to preview and add a fish](docs/media/aquarium-tilt-picker.gif) |
 
 ## Features
 
